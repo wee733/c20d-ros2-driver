@@ -1,0 +1,35 @@
+name: ROS 2 Jazzy
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build-test:
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y python3-colcon-common-extensions python3-rosdep nodejs
+          rosdep update --rosdistro jazzy
+          rosdep install --from-paths c20d_driver --ignore-src --rosdistro jazzy -y
+      - name: Build
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --packages-up-to c20d_driver --symlink-install
+      - name: Test and lint (pseudo-terminal only)
+        env:
+          AMENT_CPPCHECK_ALLOW_SLOW_VERSIONS: '1'
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon test --packages-select c20d_driver --event-handlers console_direct+
+          colcon test-result --verbose
+          source install/setup.bash
+          ROS_DOMAIN_ID=93 python3 -m unittest discover -s extras/web_panel/tests -v
+          node --test extras/web_panel/tests/test_ui_control.mjs

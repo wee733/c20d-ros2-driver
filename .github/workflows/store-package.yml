@@ -1,0 +1,17 @@
+name: Store packaging
+on:
+  push:
+    branches: [aivuda]
+  pull_request:
+    branches: [aivuda]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test installer and build the archive
+        run: |
+          /usr/bin/python3 -m unittest discover -s packaging/aivuda/tests -v
+          PATH=/usr/bin:$PATH ./packaging/aivuda/pack.sh
